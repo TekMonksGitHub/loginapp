@@ -34,5 +34,6 @@
             {"group": "cn=Admins,ou=groups,dc=example,dc=com", "role": "admin"},
             {"group": "cn=Users,ou=groups,dc=example,dc=com", "role": "user"}
         ]
-    }
+    },
+    "google_auth_client_id": "29460972280-iij9ke0rv6qu2r67u9f5co81h5kh4tp8.apps.googleusercontent.com"
 }
