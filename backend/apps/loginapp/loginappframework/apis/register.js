@@ -9,12 +9,14 @@ const totp = require(`${LOGINAPP_CONSTANTS.LIB_DIR}/totp.js`);
 const mailer = require(`${LOGINAPP_CONSTANTS.LIB_DIR}/mailer.js`);
 const userid = require(`${LOGINAPP_CONSTANTS.LIB_DIR}/userid.js`);
 const ldapauth = require(`${LOGINAPP_CONSTANTS.LIB_DIR}/ldapauth.js`);
+const domainManager = require(`${LOGINAPP_CONSTANTS.LIB_DIR}/domainManager.js`);
 const queueExecutor = require(`${CONSTANTS.LIBDIR}/queueExecutor.js`);
 const emailTemplate = require(`${LOGINAPP_CONSTANTS.CONF_DIR}/email.json`);
 
 const DEFAULT_QUEUE_DELAY = 500, NEW_USER_LISTENERS_MEMORY_KEY = "__org_monkshu_loginapp_registeration_listeners", 
 	REASONS = {ID_EXISTS: "exists", OTP_ERROR: "otp", INTERNAL_ERROR: "internal", PASSWORD_ERROR: "badpassword",
-		SECURITY_ERROR: "securityerror", DOMAIN_ERROR: "domainerror", ID_DOESNT_EXIST: "iddoesntexist"};
+		SECURITY_ERROR: "securityerror", DOMAIN_ERROR: "domainerror", DOMAIN_PENDING: "domainpending",
+		ID_DOESNT_EXIST: "iddoesntexist"};
 
 exports.doService = async (jsonReq, servObject) => {
 	if (!validateRequest(jsonReq)) {LOG.error("Validation failure."); return CONSTANTS.FALSE_RESULT;}
@@ -48,12 +50,48 @@ exports.addUser = async (jsonReq, servObject, byAdmin=false) => {
 		return {...CONSTANTS.FALSE_RESULT, reason: REASONS.SECURITY_ERROR};
 	}
 
-	const rootOrg = await userid.getRootOrgForDomain(exports.getRootDomain(jsonReq)),	// rootOrg is null if domain is whitelisted but first registration for the org
+	const rootDomain = exports.getRootDomain(jsonReq), domainStatus = domainManager.getStatus(rootDomain),
+		rootOrg = await userid.getRootOrgForDomain(rootDomain),
 		existingUsersForThisUsersRootOrg = rootOrg?await userid.getUsersForRootOrg(rootOrg):false,
-		approved = byAdmin ? jsonReq.approved : (LOGINAPP_CONSTANTS.CONF.new_users_need_approval_from_admin && (!ldapauth.isEnabled())?
-			(existingUsersForThisUsersRootOrg?0:1) : 1),	// with LDAP no admin approval and no email verification, the directory already vouches for the user
-		role = byAdmin ? jsonReq.role : (ldapUser?.role || (existingUsersForThisUsersRootOrg?"user":"admin")),
-		verifyEmail = byAdmin ? jsonReq.verifyEmail : (LOGINAPP_CONSTANTS.CONF.verify_email_on_registeration && (!ldapauth.isEnabled()) ? 1 : 0);
+		isFirstUser = !(await userid.hasUsers());
+
+	if (domainStatus == "blacklisted") {
+		LOG.error(`Unable to register: ${jsonReq.name}, ID: ${jsonReq.id}, domain is blacklisted.`);
+		return {...CONSTANTS.FALSE_RESULT, reason: REASONS.DOMAIN_ERROR};
+	}
+
+	if ((!isFirstUser) && (!byAdmin) && rootOrg && domainStatus == "pending") {
+		LOG.info(`Registration suspended for pending domain ${rootDomain}, ID: ${jsonReq.id}.`);
+		return {...CONSTANTS.FALSE_RESULT, reason: REASONS.DOMAIN_PENDING};
+	}
+
+	let role, approved, pendingSuperAdmin = false;
+	if (isFirstUser) {
+		try {
+			await domainManager.whitelistDomain(rootDomain);
+		} catch (err) {
+			LOG.error(`Unable to whitelist the first superadmin domain ${rootDomain}: ${err}`);
+			return {...CONSTANTS.FALSE_RESULT, reason: REASONS.INTERNAL_ERROR};
+		}
+		role = LOGINAPP_CONSTANTS.ROLES.SUPERADMIN;
+		approved = 1;
+	} else if (byAdmin) {
+		if (jsonReq.role != LOGINAPP_CONSTANTS.ROLES.ADMIN && jsonReq.role != LOGINAPP_CONSTANTS.ROLES.USER)
+			return {...CONSTANTS.FALSE_RESULT, reason: REASONS.SECURITY_ERROR};
+		role = jsonReq.role;
+		approved = jsonReq.approved;
+	} else if (existingUsersForThisUsersRootOrg) {
+		role = ldapUser?.role || LOGINAPP_CONSTANTS.ROLES.USER;
+		approved = ldapauth.isEnabled() ? 1 :
+			(LOGINAPP_CONSTANTS.CONF.new_users_need_approval_from_admin ? 0 : 1);
+	} else {
+		role = ldapUser?.role || LOGINAPP_CONSTANTS.ROLES.ADMIN;
+		approved = domainStatus == "whitelisted" ? 1 : 0;
+		pendingSuperAdmin = domainStatus == "pending";
+	}
+
+	const verifyEmail = byAdmin ? jsonReq.verifyEmail :
+		(LOGINAPP_CONSTANTS.CONF.verify_email_on_registeration && (!ldapauth.isEnabled()) ? 1 : 0);
 
 	const result = await userid.register(jsonReq.id, jsonReq.name, jsonReq.org, jsonReq.pwph, jsonReq.totpSecret || LOGINAPP_CONSTANTS.TOTP_BYPASS_FLAG, role, 
 		approved, verifyEmail, jsonReq.domain);
@@ -86,7 +124,7 @@ exports.addUser = async (jsonReq, servObject, byAdmin=false) => {
 	
 	return {...result, needs_verification: verifyEmail, 
 		reason:result.result?undefined:(result.reason==userid.ID_EXISTS?REASONS.ID_EXISTS:REASONS.INTERNAL_ERROR),
-		approved: result.approved==1?true:false};
+		approved: result.approved==1?true:false, pending_superadmin: pendingSuperAdmin};
 }
 
 exports.updateOrgAndDomain = async jsonReq => {
@@ -111,8 +149,7 @@ exports.getRootDomain = function(jsonReq, idProperty="id") {
 }
 
 exports.shouldAllowDomain = async function(jsonReq, idProperty) {
-	const domain = exports.getRootDomain(jsonReq, idProperty);
-	return await userid.shouldAllowDomain(domain);
+	return await userid.shouldAllowID(jsonReq[idProperty]);
 }
 
 exports.checkOrgAndDomainMatch = async function (jsonReq, idProperty, mustHaveDomains) {

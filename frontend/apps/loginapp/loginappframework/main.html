@@ -169,6 +169,10 @@ span#mobilefooter > img {
 		<menu-item onclick="monkshu_env.frameworklibs.router.navigate(LOGINAPP_CONSTANTS.MANAGE_HTML)" 
 			label="{{i18n.ManageUsersAndOrg}}" icon="./img/manageusers_menu.svg"></menu-item>
 		{{/admin}}
+		{{#superadmin}}
+		<menu-item onclick="monkshu_env.frameworklibs.router.navigate(LOGINAPP_CONSTANTS.DOMAINS_HTML)" 
+			label="{{i18n.ManageDomains}}" icon="./img/manageusers_menu.svg"></menu-item>
+		{{/superadmin}}
 	</span-with-menu>
 	<span id="signoff"><img src="./img/poweroff.svg" onclick="monkshu_env.apps[LOGINAPP_CONSTANTS.APP_NAME].main.logoutClicked()"></span>
 	</span>
@@ -188,6 +192,10 @@ span#mobilefooter > img {
 		<menu-item onclick="monkshu_env.frameworklibs.router.navigate(LOGINAPP_CONSTANTS.MANAGE_HTML)" 
 			label="{{i18n.ManageUsersAndOrg}}" icon="./img/manageusers_menu.svg"></menu-item>
 		{{/admin}}
+		{{#superadmin}}
+		<menu-item onclick="monkshu_env.frameworklibs.router.navigate(LOGINAPP_CONSTANTS.DOMAINS_HTML)" 
+			label="{{i18n.ManageDomains}}" icon="./img/manageusers_menu.svg"></menu-item>
+		{{/superadmin}}
 	</span-with-menu>
 	<img src="./img/mobilefooter_logout.svg" onclick="monkshu_env.apps[LOGINAPP_CONSTANTS.APP_NAME].main.logoutClicked()">
 </span>

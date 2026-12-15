@@ -8,14 +8,18 @@ const path = require("path");
 const bcryptjs = require("bcryptjs");
 const ldapauth = require(`${LOGINAPP_CONSTANTS.LIB_DIR}/ldapauth.js`);
 const serverutils = require(`${CONSTANTS.LIBDIR}/utils.js`);
+const domainManager = require(`${LOGINAPP_CONSTANTS.LIB_DIR}/domainManager.js`);
 const DB_PATH = path.resolve(`${LOGINAPP_CONSTANTS.DB_DIR}/loginapp.db`);
 const DB_CREATION_SQLS = require(`${LOGINAPP_CONSTANTS.DB_DIR}/loginapp_dbschema.json`);
-const ID_BLACK_WHITE_LISTS = require(`${LOGINAPP_CONSTANTS.CONF_DIR}/idblackwhitelists.json`)
 const db = require(`${CONSTANTS.LIBDIR}/db.js`).getDBDriver("sqlite", DB_PATH, DB_CREATION_SQLS);
 
 const idDeletionListeners = [];
 
-exports.initDB = async _ => await db.init();
+exports.initDB = async _ => {
+	await db.init();
+	await db.runCmd("CREATE TRIGGER IF NOT EXISTS users_one_superadmin_insert BEFORE INSERT ON users WHEN NEW.role='superadmin' AND EXISTS (SELECT 1 FROM users WHERE role='superadmin') BEGIN SELECT RAISE(ABORT, 'Only one superadmin is allowed'); END;");
+	await db.runCmd("CREATE TRIGGER IF NOT EXISTS users_one_superadmin_update BEFORE UPDATE OF role ON users WHEN NEW.role='superadmin' AND OLD.role!='superadmin' AND EXISTS (SELECT 1 FROM users WHERE role='superadmin') BEGIN SELECT RAISE(ABORT, 'Only one superadmin is allowed'); END;");
+};
 
 exports.register = async (id, name, org, pwph, totpSecret, role, approved, verifyEmail=1, domain) => {
 	const existsID = await exports.existsID(id);
@@ -139,6 +143,16 @@ exports.getRootOrgForDomain = async domain => {
 	if (orgs && orgs.length) return orgs[0].org; else return null;
 }
 
+exports.hasSuperAdmin = async _ => {
+	const rows = await db.getQuery("SELECT COUNT(*) AS count FROM users WHERE role='superadmin'", []);
+	return Boolean(rows && rows[0] && rows[0].count);
+};
+
+exports.hasUsers = async _ => {
+	const rows = await db.getQuery("SELECT COUNT(*) AS count FROM users", []);
+	return Boolean(rows && rows[0] && rows[0].count);
+};
+
 exports.getDomainsForOrg = async org => {
 	const domains = await db.getQuery("SELECT domain FROM domains WHERE org = ? COLLATE NOCASE", [org]);
 	if (domains && domains.length) return _flattenArray(domains, "domain", domain => domain.toLowerCase()); else return null;
@@ -181,26 +195,17 @@ exports.getAdminsForOrgOrSuborg = async org => {
 }
 
 exports.shouldAllowDomain = async domain => {
-	const orgMainDomain = _flattenArray(	// retrieve the main domain for this domain's org, if in the DB
-		await db.getQuery("SELECT domain FROM orgs WHERE name IN (SELECT org FROM domains WHERE domain=? COLLATE NOCASE LIMIT 1);",[domain]),
-		"domain", domain => domain.toLowerCase())[0];
+	return domainManager.isAllowedDomain(domain);
+}
 
-	// if in whitelist only mode activated so check if this domain or this org's main domain is whitelisted
-	if (LOGINAPP_CONSTANTS.CONF.id_whitelist_mode) return ID_BLACK_WHITE_LISTS.whitelist.includes((orgMainDomain||domain).toLowerCase());	
-	// blacklist check
-	const isSubdomainOrMainDomainInBlacklist = ID_BLACK_WHITE_LISTS.blacklist.includes(domain.toLowerCase()) || 
-		ID_BLACK_WHITE_LISTS.blacklist.includes((orgMainDomain||domain).toLowerCase());
-	if (LOGINAPP_CONSTANTS.CONF.id_blacklist_mode) return (!isSubdomainOrMainDomainInBlacklist);	
+exports.shouldAllowID = async id => {
+	return domainManager.isAllowedID(id);
 }
 
 exports.shouldAllowNewMainDomainForOrg = async domain => {
 	// can't have a main domain with already registered users, its a takeover then which is a security incident
-	if (exports.getUsersForDomain(domain).result) return false;
-
-	// if in whitelist only mode activated so check if this domain or this org's main domain is whitelisted
-	if (LOGINAPP_CONSTANTS.CONF.id_whitelist_mode) return ID_BLACK_WHITE_LISTS.whitelist.includes(domain.toLowerCase());	
-	// blacklist check
-	return (!ID_BLACK_WHITE_LISTS.blacklist.includes(domain.toLowerCase()));	// should not be blacklisted then
+	if ((await exports.getUsersForDomain(domain)).result) return false;
+	return domainManager.isAllowedDomain(domain);
 }
 
 exports.addOrUpdateOrg = async (org, neworg, primary_contact_name="", primary_contact_email, address="", domain, 

@@ -1,0 +1,158 @@
+<style>
+:host {display:block; font-family:"Red Hat Text",sans-serif; color:#263238;}
+div#domainmanager {max-width:1100px; margin:2em auto; padding:2em; background:#fff; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,.12);}
+h2 {margin:0 0 .35em;}
+p.subtitle {margin:0 0 1.5em; color:#607d8b;}
+span#error {color:#b00020; display:block; min-height:1.5em;}
+span#status {color:#087f23; display:block; min-height:1.5em;}
+section.pending {margin-bottom:2em; padding:1.25em; background:#fff8e1; border:1px solid #f0d98c; border-radius:10px;}
+section.pending h3 {margin:0 0 .25em;}
+section.pending p {margin:.25em 0 1em; color:#795548;}
+div.pending-count {display:inline-block; margin-bottom:1em; padding:.25em .65em; background:#f5b800; color:#3d2a00; border-radius:999px; font-weight:bold;}
+div.pending-row {display:flex; align-items:center; justify-content:space-between; gap:1em; padding:.85em 1em; margin:.55em 0; background:#fff; border:1px solid #ead58a; border-radius:8px;}
+div.pending-domain {font-weight:bold; overflow-wrap:anywhere;}
+div.pending-actions {display:flex; gap:.6em; flex-wrap:wrap;}
+div.editor {display:grid; grid-template-columns:1fr 1fr; gap:1.5em;}
+section.domain-list {border:1px solid #dbe4ea; border-radius:10px; overflow:hidden; background:#fff;}
+section.domain-list h3 {margin:0; padding:1em 1.1em; background:#f5f8fa; border-bottom:1px solid #dbe4ea;}
+div.add-row {display:flex; gap:.6em; padding:1em; border-bottom:1px solid #dbe4ea;}
+input.domain-input {flex:1; min-width:0; padding:.65em .75em; border:1px solid #b0bec5; border-radius:6px;}
+button {padding:.6em .9em; border:0; border-radius:6px; cursor:pointer; font-weight:bold;}
+button.primary {background:#1976d2; color:#fff;}
+button.approve {background:#2e7d32; color:#fff;}
+button.reject {background:#c62828; color:#fff;}
+button.secondary {background:#eceff1; color:#37474f;}
+button.move {background:#fff3e0; color:#a34800;}
+button.remove {background:#ffebee; color:#b71c1c;}
+button.icon-button {width:2.5em; height:2.5em; padding:.45em; display:inline-flex; align-items:center; justify-content:center;}
+button.icon-button img {width:1.35em; height:1.35em;}
+button.save {display:block; margin:1.5em auto 0; padding:.75em 1.5em; background:#1976d2; color:#fff;}
+table {width:100%; border-collapse:collapse; table-layout:fixed;}
+th,td {padding:.75em 1em; text-align:left; border-bottom:1px solid #edf1f4;}
+th {color:#546e7a; background:#fafbfc; font-size:.85em; text-transform:uppercase;}
+div.table-scroll {max-height:440px; overflow-y:auto;}
+td.domain-cell {overflow-wrap:anywhere; font-family:monospace;}
+td.actions {width:250px;}
+td.actions button {margin:.2em; font-size:.82em;}
+div.pagination {display:flex; align-items:center; justify-content:center; gap:.65em; padding:.85em; border-top:1px solid #dbe4ea; background:#fafbfc;}
+div.pagination button {
+	background:#1976d2;
+	color:#fff;
+	border:1px solid #1976d2;
+	box-shadow:0 1px 3px rgba(0,0,0,.22);
+}
+div.pagination button svg {
+	width:1.35em;
+	height:1.35em;
+	display:block;
+	fill:currentColor;
+}
+div.pagination button:hover:not(:disabled),
+div.pagination button:focus-visible:not(:disabled) {
+	background:#0d47a1;
+	border-color:#0d47a1;
+	outline:2px solid #90caf9;
+	outline-offset:2px;
+}
+div.pagination button:disabled {
+	background:#cfd8dc;
+	color:#607d8b;
+	border-color:#cfd8dc;
+	cursor:not-allowed;
+	box-shadow:none;
+	opacity:1;
+}
+span.page-status {min-width:8em; text-align:center; color:#546e7a;}
+div.empty {padding:1.5em; text-align:center; color:#78909c;}
+@media only screen and (max-width:959px) {
+	div#domainmanager {margin:1em; padding:1em;}
+	div.editor {grid-template-columns:1fr;}
+	div.pending-row {align-items:flex-start; flex-direction:column;}
+	td.actions {width:auto;}
+}
+</style>
+
+<div id="domainmanager">
+	<h2>{{DomainEditorTitle}}</h2>
+	<p class="subtitle">{{DomainEditorSubtitle}}</p>
+	<span id="error"></span>
+	<span id="status"></span>
+	<section class="pending">
+		<h3>{{PendingDomainsTitle}}</h3>
+		<p>{{PendingDomainsSubtitle}}</p>
+		<div class="pending-count">{{PendingCount}}</div>
+		{{#pendingDomains}}
+		<div class="pending-row">
+			<div class="pending-domain">{{domain}}</div>
+			<div class="pending-actions">
+				<button class="approve" data-domain="{{domain}}" onclick='monkshu_env.components["domain-manager"].approvePending(this)'>{{ApproveDomain}}</button>
+				<button class="reject" data-domain="{{domain}}" onclick='monkshu_env.components["domain-manager"].rejectPending(this)'>{{RejectDomain}}</button>
+			</div>
+		</div>
+		{{/pendingDomains}}
+		{{^pendingDomains}}<div class="empty">{{NoPendingDomains}}</div>{{/pendingDomains}}
+	</section>
+	<div class="editor">
+		<section class="domain-list">
+			<h3>{{WhitelistTitle}}</h3>
+			<div class="add-row">
+				<input class="domain-input" id="new-whitelist" placeholder="{{AddDomainPlaceholder}}" onkeyup="if(event.key==='Enter') monkshu_env.components['domain-manager'].addDomain(this, 'whitelist')">
+				<button class="primary" onclick="monkshu_env.components['domain-manager'].addDomain(this, 'whitelist')">{{AddDomain}}</button>
+			</div>
+			<div class="table-scroll">
+				<table>
+					<thead><tr><th>{{DomainColumn}}</th><th>{{ActionsColumn}}</th></tr></thead>
+					<tbody>
+					{{#whitelistDomains}}
+					<tr><td class="domain-cell">{{domain}}</td><td class="actions">
+						<button class="move icon-button" data-domain="{{domain}}" title="{{MoveToBlacklist}}" aria-label="{{MoveToBlacklist}}" onclick='monkshu_env.components["domain-manager"].moveDomain(this, "whitelist")'><img src="./img/move.svg" alt=""></button>
+						<button class="remove icon-button" data-domain="{{domain}}" title="{{RemoveFromWhitelist}}" aria-label="{{RemoveFromWhitelist}}" onclick='monkshu_env.components["domain-manager"].removeDomain(this, "whitelist")'><img src="./img/delete.svg" alt=""></button>
+					</td></tr>
+					{{/whitelistDomains}}
+					</tbody>
+				</table>
+			</div>
+			{{^whitelistDomains}}<div class="empty">{{EmptyWhitelist}}</div>{{/whitelistDomains}}
+			<div class="pagination">
+				<button title="{{PreviousPage}}" aria-label="{{PreviousPage}}" onclick="monkshu_env.components['domain-manager'].changePage(this, 'whitelist', -1)" {{^whitelistHasPrevious}}disabled{{/whitelistHasPrevious}}>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path></svg>
+				</button>
+				<span class="page-status">{{WhitelistPageStatus}}</span>
+				<button title="{{NextPage}}" aria-label="{{NextPage}}" onclick="monkshu_env.components['domain-manager'].changePage(this, 'whitelist', 1)" {{^whitelistHasNext}}disabled{{/whitelistHasNext}}>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z"></path></svg>
+				</button>
+			</div>
+		</section>
+		<section class="domain-list">
+			<h3>{{BlacklistTitle}}</h3>
+			<div class="add-row">
+				<input class="domain-input" id="new-blacklist" placeholder="{{AddDomainPlaceholder}}" onkeyup="if(event.key==='Enter') monkshu_env.components['domain-manager'].addDomain(this, 'blacklist')">
+				<button class="primary" onclick="monkshu_env.components['domain-manager'].addDomain(this, 'blacklist')">{{AddDomain}}</button>
+			</div>
+			<div class="table-scroll">
+				<table>
+					<thead><tr><th>{{DomainColumn}}</th><th>{{ActionsColumn}}</th></tr></thead>
+					<tbody>
+					{{#blacklistDomains}}
+					<tr><td class="domain-cell">{{domain}}</td><td class="actions">
+						<button class="move icon-button" data-domain="{{domain}}" title="{{MoveToWhitelist}}" aria-label="{{MoveToWhitelist}}" onclick='monkshu_env.components["domain-manager"].moveDomain(this, "blacklist")'><img src="./img/move.svg" alt=""></button>
+						<button class="remove icon-button" data-domain="{{domain}}" title="{{RemoveFromBlacklist}}" aria-label="{{RemoveFromBlacklist}}" onclick='monkshu_env.components["domain-manager"].removeDomain(this, "blacklist")'><img src="./img/delete.svg" alt=""></button>
+					</td></tr>
+					{{/blacklistDomains}}
+					</tbody>
+				</table>
+			</div>
+			{{^blacklistDomains}}<div class="empty">{{EmptyBlacklist}}</div>{{/blacklistDomains}}
+			<div class="pagination">
+				<button title="{{PreviousPage}}" aria-label="{{PreviousPage}}" onclick="monkshu_env.components['domain-manager'].changePage(this, 'blacklist', -1)" {{^blacklistHasPrevious}}disabled{{/blacklistHasPrevious}}>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path></svg>
+				</button>
+				<span class="page-status">{{BlacklistPageStatus}}</span>
+				<button title="{{NextPage}}" aria-label="{{NextPage}}" onclick="monkshu_env.components['domain-manager'].changePage(this, 'blacklist', 1)" {{^blacklistHasNext}}disabled{{/blacklistHasNext}}>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z"></path></svg>
+				</button>
+			</div>
+		</section>
+	</div>
+	<button class="save" onclick="monkshu_env.components['domain-manager'].save(this)">{{SaveDomains}}</button>
+</div>

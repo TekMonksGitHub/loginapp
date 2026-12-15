@@ -37,7 +37,11 @@ exports.doService = async (jsonReq, _, headers) => {
 		return {...CONSTANTS.FALSE_RESULT, reason: register.REASONS.OTP_ERROR};
 	}
 
+	const requestedRole = jsonReq.role;
 	if ( (jsonReq.approved==undefined) || (!login.isAdmin(headers)) ) jsonReq.approved = idEntry.approved;	// only admin can approve
+	if ( (jsonReq.role==undefined) || (!login.isAdmin(headers)) ) jsonReq.role = idEntry.role;	// only admin can change role
+	if (requestedRole == LOGINAPP_CONSTANTS.ROLES.SUPERADMIN && (!login.isSuperAdmin(headers)))
+		return {...CONSTANTS.FALSE_RESULT, reason: register.REASONS.SECURITY_ERROR};
 
 	const successfulListeners = [], rollback = async _ => {	
 		for (const idChangeListener of successfulListeners) await idChangeListener(jsonReq.new_id, jsonReq.old_id, idEntry.org);}

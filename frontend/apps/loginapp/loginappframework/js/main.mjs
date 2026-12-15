@@ -50,7 +50,9 @@ function showLoginMessages() {
 const logoutClicked = _ => loginmanager.logout();
 
 const interceptPageData = _ => router.addOnLoadPageData(LOGINAPP_CONSTANTS.MAIN_HTML, async data => {   // set admin role if applicable
-    if (securityguard.getCurrentRole()==LOGINAPP_CONSTANTS.ADMIN_ROLE) data.admin = true; 
+    const role = securityguard.getCurrentRole();
+    if (role == LOGINAPP_CONSTANTS.ADMIN_ROLE || role == LOGINAPP_CONSTANTS.SUPERADMIN_ROLE) data.admin = true;
+    if (role == LOGINAPP_CONSTANTS.SUPERADMIN_ROLE) data.superadmin = true;
     
     const embeddedAppName = LOGINAPP_CONSTANTS.EMBEDDED_APP_NAME?LOGINAPP_CONSTANTS.EMBEDDED_APP_NAME.trim():undefined;
     if (embeddedAppName) try { 

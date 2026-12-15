@@ -67,7 +67,11 @@ async function signinWithGoogle(googleUser) {
         }
 
         
-        if (resp.success) {
+        if (resp.reason == "domainpending" || resp.pending_superadmin)
+            return loginmanager.ID_OK_DOMAIN_PENDING;
+        if (resp.reason == "notapproved")
+            return loginmanager.ID_OK_NOT_YET_APPROVED;
+        if (resp.success && resp.tokenflag) {
             LOG.info(`Google login succeeded for ${resp.id}`);
             session.set(LOGINAPP_CONSTANTS.USERID, resp.id); 
             session.set(LOGINAPP_CONSTANTS.USERNAME, resp.name);
@@ -99,6 +103,8 @@ async function registerOrUpdate(old_id, name=session.get(LOGINAPP_CONSTANTS.USER
         bgc: session.get(LOGINAPP_CONSTANTS.SESSION_VARIABLE_BGC), dma: disableMFA}; 
     const resp = await apiman.rest(isUpdate?LOGINAPP_CONSTANTS.API_UPDATE:LOGINAPP_CONSTANTS.API_REGISTER, "POST", req, isUpdate?true:false, true);
     if (!resp) {LOG.error(`${isUpdate?"Update":"Registration"} failed for ${id} due to internal error. Null response.`); return loginmanager.ID_INTERNAL_ERROR;}
+    if (resp.reason == "domainpending" || resp.pending_superadmin)
+        return loginmanager.ID_OK_DOMAIN_PENDING;
     else if (!resp.result) {    // registration failed, reasons can be bad OTP, ID exists or some internal error
         LOG.error(`${isUpdate?"Update":"Registration"} failed for ${id} due to ${resp.reason}.`); 
         return resp.reason=="exists"?loginmanager.ID_FAILED_EXISTS:resp.reason=="otp"?loginmanager.ID_FAILED_OTP:
@@ -198,7 +204,10 @@ const interceptPageLoadData = _ => {
     router.addOnLoadPageData(LOGINAPP_CONSTANTS.REGISTER_HTML, routeToCallerOnSuccessfulLoginAndRegistration);
 }
 
-const isAdmin = _ => session.get(LOGINAPP_CONSTANTS.CURRENT_USERROLE).toString() == "admin";
+const isAdmin = _ => {
+    const role = session.get(LOGINAPP_CONSTANTS.CURRENT_USERROLE).toString();
+    return role == LOGINAPP_CONSTANTS.ADMIN_ROLE || role == LOGINAPP_CONSTANTS.SUPERADMIN_ROLE;
+}
 
 const _stopAutoLogoutTimer = _ => { 
     const currTimeout = session.get(TIMEOUT_CURRENT);
@@ -210,4 +219,5 @@ export const loginmanager = {init, signin, reset, registerOrUpdate, logout, chan
     signinWithGoogle, isMfaDisabled, 
     ID_OK: 1, ID_FAILED_EXISTS: -4, ID_FAILED_OTP: -5, ID_OK_NOT_YET_APPROVED: -1, 
     ID_INTERNAL_ERROR: -2, ID_DB_ERROR: -3, ID_OK_NOT_YET_VERIFIED: 2, ID_FAILED_PASSWORD: -6, ID_FAILED_MISSING: -7,
+    ID_OK_DOMAIN_PENDING: -10,
     ID_SECURITY_ERROR: -8, ID_DOMAIN_ERROR: -9};

@@ -26,6 +26,7 @@ export const LOGINAPP_CONSTANTS = {
     LOGIN_ROOM_HTML: LOGINAPP_PATH+"/loginroom.html",
     ERROR_HTML: LOGINAPP_PATH+"/error.html",
     MANAGE_HTML: LOGINAPP_PATH+"/manage.html",
+    DOMAINS_HTML: LOGINAPP_PATH+"/domains.html",
     VERIFY_HTML: LOGINAPP_PATH+"/verify.html",
     DOWNLOAD_HTML: LOGINAPP_PATH+"/download.html",
 
@@ -75,25 +76,34 @@ export const LOGINAPP_CONSTANTS = {
     USER_ROLE: "user",
     GUEST_ROLE: "guest",
     ADMIN_ROLE: "admin",
+    SUPERADMIN_ROLE: "superadmin",
     PERMISSIONS_MAP: {
         user:[window.location.origin, LOGINAPP_PATH+"/index.html", 
             LOGINAPP_PATH+"/download.html", LOGINAPP_PATH+"/error.html", LOGINAPP_PATH+"/verify.html", 
             LOGINAPP_PATH+"/main.html", LOGINAPP_PATH+"/reset.html", LOGINAPP_PATH+"/initiallogin.html", 
-            LOGINAPP_PATH+"/register.html", LOGINAPP_PATH+"/notapproved.html", 
+            LOGINAPP_PATH+"/register.html", LOGINAPP_PATH+"/notapproved.html", LOGINAPP_PATH+"/domainpending.html",
             LOGINAPP_PATH+"/loginroom.html", LOGINAPP_PATH+"/login.html",  LOGINAPP_PATH+"/reroute.html", $$.MONKSHU_CONSTANTS.ERROR_HTML,
             `${EMBEDDED_APP_PATH}/[^/]+\\.html`, `${EMBEDDED_APP_PATH}/pages/[^/]+\\.html`, `${EMBEDDED_APP_PATH}/dialogs/[^/]+\\.html`],
 
         admin:[window.location.origin, LOGINAPP_PATH+"/index.html", LOGINAPP_PATH+"/download.html", 
             LOGINAPP_PATH+"/error.html", LOGINAPP_PATH+"/verify.html", LOGINAPP_PATH+"/main.html", 
             LOGINAPP_PATH+"/reset.html", LOGINAPP_PATH+"/initiallogin.html", LOGINAPP_PATH+"/register.html", 
-            LOGINAPP_PATH+"/notapproved.html", LOGINAPP_PATH+"/loginroom.html", LOGINAPP_PATH+"/login.html", LOGINAPP_PATH+"/reroute.html", 
+            LOGINAPP_PATH+"/notapproved.html", LOGINAPP_PATH+"/domainpending.html", LOGINAPP_PATH+"/loginroom.html", LOGINAPP_PATH+"/login.html", LOGINAPP_PATH+"/reroute.html", 
             LOGINAPP_PATH+"/manage.html", $$.MONKSHU_CONSTANTS.ERROR_HTML, 
+            `${EMBEDDED_APP_PATH}/[^/]+\\.html`, `${EMBEDDED_APP_PATH}/pages/[^/]+\\.html`, `${EMBEDDED_APP_PATH}/dialogs/[^/]+\\.html`],
+
+        superadmin:[window.location.origin, LOGINAPP_PATH+"/index.html", LOGINAPP_PATH+"/download.html", 
+            LOGINAPP_PATH+"/error.html", LOGINAPP_PATH+"/verify.html", LOGINAPP_PATH+"/main.html", 
+            LOGINAPP_PATH+"/reset.html", LOGINAPP_PATH+"/initiallogin.html", LOGINAPP_PATH+"/register.html", 
+            LOGINAPP_PATH+"/notapproved.html", LOGINAPP_PATH+"/domainpending.html", LOGINAPP_PATH+"/loginroom.html", 
+            LOGINAPP_PATH+"/login.html", LOGINAPP_PATH+"/reroute.html", LOGINAPP_PATH+"/manage.html", 
+            LOGINAPP_PATH+"/domains.html", $$.MONKSHU_CONSTANTS.ERROR_HTML, 
             `${EMBEDDED_APP_PATH}/[^/]+\\.html`, `${EMBEDDED_APP_PATH}/pages/[^/]+\\.html`, `${EMBEDDED_APP_PATH}/dialogs/[^/]+\\.html`],
 
         guest:[window.location.origin, LOGINAPP_PATH+"/index.html", LOGINAPP_PATH+"/download.html", 
             LOGINAPP_PATH+"/error.html", LOGINAPP_PATH+"/verify.html", LOGINAPP_PATH+"/reset.html", 
             LOGINAPP_PATH+"/initiallogin.html", LOGINAPP_PATH+"/register.html", 
-            LOGINAPP_PATH+"/notapproved.html", LOGINAPP_PATH+"/login.html", LOGINAPP_PATH+"/loginroom.html", LOGINAPP_PATH+"/reroute.html",
+            LOGINAPP_PATH+"/notapproved.html", LOGINAPP_PATH+"/domainpending.html", LOGINAPP_PATH+"/login.html", LOGINAPP_PATH+"/loginroom.html", LOGINAPP_PATH+"/reroute.html",
             $$.MONKSHU_CONSTANTS.ERROR_HTML]
     },
 

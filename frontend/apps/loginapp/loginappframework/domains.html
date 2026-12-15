@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+	{{{headers}}}
+	<style>
+		div.domain-header {
+			padding: 1em 1.25em;
+			background: #1976d2;
+			color: #fff;
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			box-shadow: 0 2px 8px rgba(0,0,0,.18);
+		}
+		div.domain-header strong,
+		div.domain-header span.domain-header-actions {
+			display: flex;
+			align-items: center;
+			gap: .55em;
+		}
+		div.domain-header img.header-icon {
+			width: 2em;
+			height: 2em;
+			vertical-align: middle;
+		}
+		div.domain-header button.header-action {
+			padding: .45em;
+			border: 1px solid rgba(255,255,255,.55);
+			border-radius: 6px;
+			background: #fff;
+			cursor: pointer;
+			box-shadow: 0 1px 4px rgba(0,0,0,.2);
+		}
+		div.domain-header button.header-action:hover,
+		div.domain-header button.header-action:focus-visible {
+			background: #e3f2fd;
+			border-color: #fff;
+			outline: 2px solid #fff;
+			outline-offset: 2px;
+		}
+	</style>
+	<script type="module">
+	import {domain_manager} from "./components/domain-manager/domain-manager.mjs";
+	import "./components/dialog-box/dialog-box.mjs";
+	import {main} from "./js/main.mjs"; monkshu_env.apps[LOGINAPP_CONSTANTS.APP_NAME].main = main;
+	import {loginmanager} from "./js/loginmanager.mjs"; monkshu_env.apps[LOGINAPP_CONSTANTS.APP_NAME].loginmanager = loginmanager;
+	</script>
+	<title>{{i18n.ManageDomains}}</title>
+</head>
+<body style="margin:0">
+	<div class="domain-header">
+		<strong>
+			<img class="header-icon" src="./img/manageusers_menu.svg" alt="">
+			{{i18n.ManageDomains}}
+		</strong>
+		<span class="domain-header-actions">
+			<button class="header-action" type="button" title="{{i18n.Home}}" aria-label="{{i18n.Home}}" onclick="monkshu_env.frameworklibs.router.navigate(LOGINAPP_CONSTANTS.MAIN_HTML)">
+				<img class="header-icon" src="./img/home.svg" alt="">
+			</button>
+			<button class="header-action" type="button" title="{{i18n.Logout}}" aria-label="{{i18n.Logout}}" onclick="monkshu_env.apps[LOGINAPP_CONSTANTS.APP_NAME].loginmanager.logout()">
+				<img class="header-icon" src="./img/poweroff.svg" alt="">
+			</button>
+		</span>
+	</div>
+	<domain-manager backendurl="{{LOGINAPP_CONSTANTS.BACKEND}}/apps/{{LOGINAPP_CONSTANTS.APP_NAME}}"></domain-manager>
+	<dialog-box id="dialog"></dialog-box>
+</body>
+</html>

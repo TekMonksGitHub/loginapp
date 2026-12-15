@@ -13,6 +13,8 @@ exports.initSync = appName => {
 
     require(`${LOGINAPP_CONSTANTS.LIB_DIR}/userid.js`).initDB();   // inits the DB, will throw an error on failure
 
+    require(`${LOGINAPP_CONSTANTS.LIB_DIR}/domainManager.js`).initSync();   // sync domain config into cluster memory
+
     require(`${LOGINAPP_CONSTANTS.API_DIR}/login.js`).init();   // inits the login subsystem
 
     require(`${LOGINAPP_CONSTANTS.LIB_DIR}/loginappAPIKeyChecker.js`).initSync();   // inits the security checker

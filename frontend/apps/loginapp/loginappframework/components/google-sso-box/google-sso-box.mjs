@@ -42,6 +42,7 @@ async function elementConnected(host) {
 async function _handleLoginResult(result, _, hostElement) {
     const routeOnSuccess = hostElement.getAttribute("routeOnSuccess") || "./main.html";
     const routeOnNotApproved = hostElement.getAttribute("routeOnNotApproved") || "./notapproved.html";
+    const routeOnDomainPending = hostElement.getAttribute("routeOnDomainPending") || "./domainpending.html";
 
     const commonUserData = {
         name: session.get(LOGINAPP_CONSTANTS.USERNAME),
@@ -73,6 +74,10 @@ async function _handleLoginResult(result, _, hostElement) {
 
         case loginmanager.ID_OK_NOT_YET_APPROVED:
             router.loadPage(routeOnNotApproved, {});
+            break;
+
+        case loginmanager.ID_OK_DOMAIN_PENDING:
+            router.loadPage(routeOnDomainPending, {});
             break;
 
         default:

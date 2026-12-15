@@ -2,16 +2,15 @@
  * Logs a user in. 
  * (C) 2015 TekMonks. All rights reserved.
  */
-const path = require("path");
 const utils = require(`${CONSTANTS.LIBDIR}/utils.js`);
 const totp = require(`${LOGINAPP_CONSTANTS.LIB_DIR}/totp.js`);
 const userid = require(`${LOGINAPP_CONSTANTS.LIB_DIR}/userid.js`);
+const register = require(`${LOGINAPP_CONSTANTS.API_DIR}/register.js`);
+const domainManager = require(`${LOGINAPP_CONSTANTS.LIB_DIR}/domainManager.js`);
 const jwttokenmanager = APIREGISTRY.getExtension("JWTTokenManager");
 const queueExecutor = require(`${CONSTANTS.LIBDIR}/queueExecutor.js`);
-const register = require(`${LOGINAPP_CONSTANTS.API_DIR}/register.js`);
-const DB_PATH = path.resolve(`${LOGINAPP_CONSTANTS.DB_DIR}/loginapp.db`);
-const DB_CREATION_SQLS = require(`${LOGINAPP_CONSTANTS.DB_DIR}/loginapp_dbschema.json`);
-const db = require(`${CONSTANTS.LIBDIR}/db.js`).getDBDriver("sqlite", DB_PATH, DB_CREATION_SQLS);
+const { OAuth2Client } = require('google-auth-library');
+
 
 const DEFAULT_QUEUE_DELAY = 500, LOGIN_LISTENERS_MEMORY_KEY = "__org_monkshu_loginapp_login_listeners", 
 	LOGINS_MEMORY_KEY = "__org_monkshu_loginapp_logins", REASONS = { BAD_PASSWORD: "badpw", BAD_ID: "badid", 
@@ -122,7 +121,13 @@ exports.getRole = headers => {
 	return logins[headers["authorization"].toLowerCase()]?logins[headers["authorization"].toLowerCase()].role:null;
 }
 
-exports.isAdmin = headers => (exports.getRole(headers))?.toLowerCase() == LOGINAPP_CONSTANTS.ROLES.ADMIN.toLowerCase();
+exports.isAdmin = headers => {
+	const role = (exports.getRole(headers))?.toLowerCase();
+	return role == LOGINAPP_CONSTANTS.ROLES.ADMIN.toLowerCase() ||
+		role == LOGINAPP_CONSTANTS.ROLES.SUPERADMIN.toLowerCase();
+}
+
+exports.isSuperAdmin = headers => (exports.getRole(headers))?.toLowerCase() == LOGINAPP_CONSTANTS.ROLES.SUPERADMIN.toLowerCase();
 
 exports.isIDAdminForOrg = async (id, org) => {
 	const adminsForOrg = await userid.getAdminsForOrgOrSuborg(org); 
@@ -154,16 +159,32 @@ async function verifyGoogleToken(jsonReq) {
 
 		const email = payload.email, domain = payload.hd || "unknown.com", org = domain.split(".")[0].toLowerCase();
 
+		if (!domainManager.isAllowedID(email)) return {
+			success: false,
+			reason: REASONS.DOMAIN_ERROR,
+			id: email
+		};
+
 		// Check if user already exists
 		const userExists = await userid.existsID(email);
 		if (userExists.result) {
 			LOG.info(`Existing Google user logging in: ${email}`);
 
-			const userResult = await db.runCmd("SELECT role, approved FROM users WHERE id = ?", [email]);
-			let role = "user", approved = false;
-			if (userResult.length > 0) {role = userResult[0].role || "user"; approved = userResult[0].approved === 1;}
+			let role = "user";
+			let approved = false;
+			role = userExists.role || "user";
+			approved = userExists.approved === 1;
 
-			const res = {...CONSTANTS.TRUE_RESULT, id: email, org, role, approved, existing: false, 
+			if (!approved) return {
+				success: false,
+				reason: REASONS.BAD_APPROVAL,
+				id: email,
+				name: payload.name,
+				org: org,
+				domain: domain
+			};
+
+			const res = {...CONSTANTS.TRUE_RESULT, success:true, id: email, org, role, approved, existing: false,
 				name: payload.name, domain, verified: payload.email_verified,tokenflag: true };
 			if (res.tokenflag && (!(await _informLoginListeners(res)))) {	// inform login listeners and give them a chance to veto the login
 				res.tokenflag = false; res.result = false; 
@@ -171,10 +192,45 @@ async function verifyGoogleToken(jsonReq) {
 			}
 			return res;
 		}
-
 		// New user registration
-		const rootOrg = await userid.getRootOrg(org), usersInOrg = await userid.getUsersForRootOrg(rootOrg || org);
-		const role = usersInOrg.result === false ? "admin" : "user", approved = usersInOrg.length === 0 ? 1 : 0;
+		if (!domainManager.isAllowedDomain(domain)) return {
+			success: false,
+			reason: REASONS.DOMAIN_ERROR,
+			id: email
+		};
+
+		const rootOrg = await userid.getRootOrgForDomain(domain);
+		const usersInOrg = rootOrg ? await userid.getUsersForRootOrg(rootOrg) : false;
+		const domainStatus = domainManager.getStatus(domain);
+		const isFirstUser = !(await userid.hasUsers());
+		if ((!isFirstUser) && rootOrg && domainStatus == "pending") return {
+			success: false,
+			reason: "domainpending",
+			id: email
+		};
+
+		let role, approved, pendingSuperAdmin = false;
+		if (isFirstUser) {
+			try {
+				await domainManager.whitelistDomain(domain);
+			} catch (err) {
+				LOG.error(`Unable to whitelist the first Google superadmin domain ${domain}: ${err}`);
+				return {
+					success: false,
+					reason: "internal",
+					id: email
+				};
+			}
+			role = LOGINAPP_CONSTANTS.ROLES.SUPERADMIN;
+			approved = 1;
+		} else if (usersInOrg) {
+			role = LOGINAPP_CONSTANTS.ROLES.USER;
+			approved = LOGINAPP_CONSTANTS.CONF.new_users_need_approval_from_admin ? 0 : 1;
+		} else {
+			role = LOGINAPP_CONSTANTS.ROLES.ADMIN;
+			approved = domainStatus == "whitelisted" ? 1 : 0;
+			pendingSuperAdmin = domainStatus == "pending";
+		}
 
 		// Required fields for registration
 		const name = payload.name || email.split("@")[0];
@@ -191,8 +247,20 @@ async function verifyGoogleToken(jsonReq) {
 		}
 
 		LOG.info(`Google user registered: ${email}, org: ${org}, role: ${role}, approved: ${approved === 1}`);
-		const res = {...CONSTANTS.TRUE_RESULT,id: email, org, role, approved: approved === 1,
-			existing: false, name: payload.name, domain, verified: payload.email_verified, tokenflag: true};
+		const res = {
+			...CONSTANTS.TRUE_RESULT,
+			success: true,
+			id: email,
+			org: org,
+			role: role,
+			approved: approved === 1,
+			existing: false,
+			name: payload.name,
+			domain: domain,
+			verified: payload.email_verified,
+			tokenflag: approved === 1,
+			pending_superadmin: pendingSuperAdmin
+		}
 		if (res.tokenflag && (!(await _informLoginListeners(res)))) {	// inform login listeners and give them a chance to veto the login
 			res.tokenflag = false; res.result = false; 
 			if (res.reason == REASONS.OK || (!res.reason)) res.reason = REASONS.UNKNOWN;	// if the listener didn't add a reason for veto, then make the reason unknown

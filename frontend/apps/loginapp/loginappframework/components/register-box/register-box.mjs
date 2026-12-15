@@ -81,6 +81,7 @@ async function registerOrUpdate(element) {
     const totpCodeSelector = shadowRoot.querySelector("input#otp"); const totpCode = (totpCodeSelector && totpCodeSelector.value && totpCodeSelector.value != "") ? totpCodeSelector.value : null;
 	const routeOnSuccess = register_box.getHostElement(element).getAttribute("routeOnSuccess");
 	const routeOnNotApproved = register_box.getHostElement(element).getAttribute("routeOnNotApproved");
+	const routeOnDomainPending = register_box.getHostElement(element).getAttribute("routeOnDomainPending");
 
 	_showWait(shadowRoot);
 	const registerResult = await loginmanager.registerOrUpdate(id_old, name, id, pass, org, (totpCode && !memory.hide_otp) ? memory.totpKey : null, totpCode);
@@ -92,6 +93,7 @@ async function registerOrUpdate(element) {
 	switch (registerResult) {
 		case loginmanager.ID_OK: router.loadPage(routeOnSuccess, dataOnSuccess); break;
 		case loginmanager.ID_OK_NOT_YET_APPROVED: router.loadPage(routeOnNotApproved, dataOnSuccess); break;
+		case loginmanager.ID_OK_DOMAIN_PENDING: router.loadPage(routeOnDomainPending, dataOnSuccess); break;
 
 		case loginmanager.ID_FAILED_OTP: shadowRoot.querySelector("span#errorOTP").classList.add("errorvisible"); break;
 		case loginmanager.ID_FAILED_EXISTS: shadowRoot.querySelector("span#errorExists").classList.add("errorvisible"); break;

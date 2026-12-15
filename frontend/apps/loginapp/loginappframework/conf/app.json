@@ -14,7 +14,8 @@
     "COMPONENTS": ["loginappframework/components/dialog-box", "loginappframework/components/login-box", 
         "loginappframework/components/password-box", "loginappframework/components/register-box", 
         "loginappframework/components/span-with-menu", "loginappframework/components/user-manager", 
-        "loginappframework/components/context-menu", "loginappframework/components/editable-list"],
+        "loginappframework/components/context-menu", "loginappframework/components/editable-list",
+        "loginappframework/components/domain-manager"],
     "APP_ABOUT_URL": "https://tekmonks.com/",
     "REDIRECT_AFTERLOGIN_TIMEOUT": 5000,
     "LONG_TERM_JWT_EXPIRY": 7776000
