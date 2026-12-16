@@ -128,6 +128,11 @@ exports.getUsersForRootOrg = async org => {
 	if (users && users.length) return {result: true, users}; else return {result: false};
 }
 
+exports.getAllUsers = async _ => {
+	const users = await db.getQuery("SELECT id, name, org, role, approved FROM users ORDER BY org COLLATE NOCASE, name COLLATE NOCASE", []);
+	if (users && users.length) return {result: true, users}; else return {result: false};
+}
+
 exports.getUsersForSuborg = async suborg => {
 	const users = await db.getQuery("SELECT * FROM users WHERE suborg = ? COLLATE NOCASE", [suborg]);
 	if (users && users.length) return {result: true, users}; else return {result: false};
