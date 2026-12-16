@@ -5,7 +5,6 @@
 import {i18n} from "/framework/js/i18n.mjs";
 import {loginmanager} from "./loginmanager.mjs"
 import {router} from "/framework/js/router.mjs";
-import {securityguard} from "/framework/js/securityguard.mjs";
 import {apimanager as apiman} from "/framework/js/apimanager.mjs";
 
 const dialog = _ => monkshu_env.components['dialog-box'], gohomeListeners = [];
@@ -50,7 +49,7 @@ function showLoginMessages() {
 const logoutClicked = _ => loginmanager.logout();
 
 const interceptPageData = _ => router.addOnLoadPageData(LOGINAPP_CONSTANTS.MAIN_HTML, async data => {   // set admin role if applicable
-    if (securityguard.getCurrentRole()==LOGINAPP_CONSTANTS.ADMIN_ROLE) data.admin = true; 
+    data.admin = loginmanager.isAdmin();
     
     const embeddedAppName = LOGINAPP_CONSTANTS.EMBEDDED_APP_NAME?LOGINAPP_CONSTANTS.EMBEDDED_APP_NAME.trim():undefined;
     if (embeddedAppName) try { 

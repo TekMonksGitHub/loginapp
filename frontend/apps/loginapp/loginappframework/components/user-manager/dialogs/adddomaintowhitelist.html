@@ -1,0 +1,21 @@
+<style>
+	body {width:350px;}
+	label {display:block; margin-bottom:.5em; font-weight:bold;}
+	input {width:100%; padding:.75em; border:1px solid #bbbbbb; border-radius:.45em; box-sizing:border-box;}
+	span#spinner {visibility:hidden; display:block; text-align:center; margin-top:1em;}
+	span#spinner.visible {visibility:visible;}
+	img#spinner {height:2em; width:2em;}
+	div#error {display:none;}
+</style>
+{{{CONF.MOBILE_MEDIA_QUERY_START}}}
+	body {width:100%; min-width:0;}
+{{{CONF.MOBILE_MEDIA_QUERY_END}}}
+
+<label for="domain">{{i18n.AddDomainPrompt}}</label>
+<input id="domain" type="text" required placeholder="example.com"
+	pattern="^([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$">
+<span id="spinner"><img id="spinner" src="{{{COMPONENT_PATH}}}/img/spinner.svg"></span>
+
+<script>
+	function onOK(element) {monkshu_env.components["dialog-box"].submit(element);}
+</script>

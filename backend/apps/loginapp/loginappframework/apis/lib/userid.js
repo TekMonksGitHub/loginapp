@@ -15,7 +15,21 @@ const db = require(`${CONSTANTS.LIBDIR}/db.js`).getDBDriver("sqlite", DB_PATH, D
 
 const idDeletionListeners = [];
 
-exports.initDB = async _ => await db.init();
+exports.initDB = async _ => {
+	await db.init();
+	const indexCreated = await db.runCmd(  // enforce the single-superadmin constraint
+		"CREATE UNIQUE INDEX IF NOT EXISTS users_one_superadmin ON users(role) WHERE role='superadmin'");
+	if (!indexCreated) throw new Error("Unable to enforce the single-superadmin constraint.");
+};
+
+/**
+ * Checks if there are any users in the system.
+ * @returns True if there are users, false otherwise.
+ */
+exports.hasUsers = async _ => {
+	const rows = await db.getQuery("SELECT COUNT(*) AS count FROM users", []);
+	return Boolean(rows && rows[0] && rows[0].count);
+};
 
 exports.register = async (id, name, org, pwph, totpSecret, role, approved, verifyEmail=1, domain) => {
 	const existsID = await exports.existsID(id);

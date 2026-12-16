@@ -50,10 +50,15 @@ exports.addUser = async (jsonReq, servObject, byAdmin=false) => {
 
 	const rootOrg = await userid.getRootOrgForDomain(exports.getRootDomain(jsonReq)),	// rootOrg is null if domain is whitelisted but first registration for the org
 		existingUsersForThisUsersRootOrg = rootOrg?await userid.getUsersForRootOrg(rootOrg):false,
+		isFirstUser = !(await userid.hasUsers()),
 		approved = byAdmin ? jsonReq.approved : (LOGINAPP_CONSTANTS.CONF.new_users_need_approval_from_admin && (!ldapauth.isEnabled())?
 			(existingUsersForThisUsersRootOrg?0:1) : 1),	// with LDAP no admin approval and no email verification, the directory already vouches for the user
-		role = byAdmin ? jsonReq.role : (ldapUser?.role || (existingUsersForThisUsersRootOrg?"user":"admin")),
+		role = isFirstUser ? LOGINAPP_CONSTANTS.ROLES.SUPERADMIN :
+			(byAdmin ? jsonReq.role : (ldapUser?.role || (existingUsersForThisUsersRootOrg?"user":"admin"))),
 		verifyEmail = byAdmin ? jsonReq.verifyEmail : (LOGINAPP_CONSTANTS.CONF.verify_email_on_registeration && (!ldapauth.isEnabled()) ? 1 : 0);
+
+	if (byAdmin && jsonReq.role != LOGINAPP_CONSTANTS.ROLES.ADMIN && jsonReq.role != LOGINAPP_CONSTANTS.ROLES.USER)
+		return {...CONSTANTS.FALSE_RESULT, reason: REASONS.SECURITY_ERROR};
 
 	const result = await userid.register(jsonReq.id, jsonReq.name, jsonReq.org, jsonReq.pwph, jsonReq.totpSecret || LOGINAPP_CONSTANTS.TOTP_BYPASS_FLAG, role, 
 		approved, verifyEmail, jsonReq.domain);
