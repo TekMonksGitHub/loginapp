@@ -25,9 +25,7 @@ async function elementConnected(element) {
 		usersResult = await apiman.rest(`${element.getAttribute("backendurl")}/${API_GETORGUSERS}`, "GET", {org, id}, true);
 	if (!usersResult?.result) {LOG.error("Can't fetch the list of users for the org, API returned false.");}
 
-	let users = (usersResult && usersResult.users)? usersResult.users : [];
-	if (!loginmanager.isSuperAdmin()) users = users.filter(user => user.role!=LOGINAPP_CONSTANTS.SUPERADMIN_ROLE);  // superadmin should not be visible to non-superadmin users
-	const data = _createData(element, users);
+	const users = usersResult?.users||[], data = _createData(element, users);
 	user_manager.setDataByHost(element, data);
 
 	user_manager.getMemory(element.id).users = users;

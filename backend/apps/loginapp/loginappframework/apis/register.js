@@ -49,7 +49,7 @@ exports.addUser = async (jsonReq, servObject, byAdmin=false) => {
 	}
 
 	const rootOrg = await userid.getRootOrgForDomain(exports.getRootDomain(jsonReq)),	// rootOrg is null if domain is whitelisted but first registration for the org
-		existingUsersForThisUsersRootOrg = rootOrg?await userid.getUsersForRootOrg(rootOrg):false,
+		existingUsersForThisUsersRootOrg = rootOrg?(await userid.getUsersForRootOrgExcludingRole(rootOrg, LOGINAPP_CONSTANTS.ROLES.SUPERADMIN)).result:false,
 		isFirstUser = !(await userid.checkAnyUsersAreRegistered()),
 		approved = byAdmin ? jsonReq.approved : (LOGINAPP_CONSTANTS.CONF.new_users_need_approval_from_admin && (!ldapauth.isEnabled())?
 			(existingUsersForThisUsersRootOrg?0:1) : 1),	// with LDAP no admin approval and no email verification, the directory already vouches for the user
