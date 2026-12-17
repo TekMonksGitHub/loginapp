@@ -16,7 +16,7 @@ exports.doService = async jsonReq => {
 	const domain = _normalizeDomain(jsonReq.domain);
 	try {
 		const updatedConfig = {
-			blacklist: ID_BLACK_WHITE_LISTS.blacklist.filter(item => item != domain),
+			blacklist: ID_BLACK_WHITE_LISTS.blacklist,
 			whitelist: [...new Set([...ID_BLACK_WHITE_LISTS.whitelist, domain])].sort()
 		};
 
