@@ -122,7 +122,11 @@ exports.getRole = headers => {
 	return logins[headers["authorization"].toLowerCase()]?logins[headers["authorization"].toLowerCase()].role:null;
 }
 
-exports.isAdmin = headers => (exports.getRole(headers))?.toLowerCase() == LOGINAPP_CONSTANTS.ROLES.ADMIN.toLowerCase();
+exports.isAdmin = headers => {  // returns true if the user is admin or superadmin, as superadmin has all admin privileges as well
+	const role = (exports.getRole(headers))?.toLowerCase();
+	return role==LOGINAPP_CONSTANTS.ROLES.ADMIN.toLowerCase() || role==LOGINAPP_CONSTANTS.ROLES.SUPERADMIN.toLowerCase();
+}
+exports.isSuperAdmin = headers => (exports.getRole(headers))?.toLowerCase() == LOGINAPP_CONSTANTS.ROLES.SUPERADMIN.toLowerCase();
 
 exports.isIDAdminForOrg = async (id, org) => {
 	const adminsForOrg = await userid.getAdminsForOrgOrSuborg(org); 

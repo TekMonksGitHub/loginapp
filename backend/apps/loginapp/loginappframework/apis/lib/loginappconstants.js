@@ -12,6 +12,6 @@ exports.LIB_DIR = path.resolve(__dirname);
 exports.API_DIR = path.resolve(`${__dirname}/../`);
 exports.CONF_DIR = path.resolve(`${__dirname}/../../conf`);
 exports.DB_DIR = `${APP_ROOT}/db`;
-exports.ROLES = {ADMIN: "admin", USER: "user"};
+exports.ROLES = {SUPERADMIN: "superadmin", ADMIN: "admin", USER: "user"};
 exports.ENV = {};   // enviornment for embedded apps to use
 exports.TOTP_BYPASS_FLAG = "undefined"; // TOTP value to bypass MFA

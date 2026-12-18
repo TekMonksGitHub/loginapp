@@ -198,7 +198,11 @@ const interceptPageLoadData = _ => {
     router.addOnLoadPageData(LOGINAPP_CONSTANTS.REGISTER_HTML, routeToCallerOnSuccessfulLoginAndRegistration);
 }
 
-const isAdmin = _ => session.get(LOGINAPP_CONSTANTS.CURRENT_USERROLE).toString() == "admin";
+const isAdmin = _ => {
+    const role = session.get(LOGINAPP_CONSTANTS.CURRENT_USERROLE).toString().toLowerCase();
+    return role == LOGINAPP_CONSTANTS.ADMIN_ROLE || role == LOGINAPP_CONSTANTS.SUPERADMIN_ROLE;  // superadmin has admin privileges as well
+}
+const isSuperAdmin = _ => session.get(LOGINAPP_CONSTANTS.CURRENT_USERROLE).toString().toLowerCase() == LOGINAPP_CONSTANTS.SUPERADMIN_ROLE;
 
 const _stopAutoLogoutTimer = _ => { 
     const currTimeout = session.get(TIMEOUT_CURRENT);
@@ -206,7 +210,7 @@ const _stopAutoLogoutTimer = _ => {
 }
 
 export const loginmanager = {init, signin, reset, registerOrUpdate, logout, changepassword, startAutoLogoutTimer, 
-    addLogoutListener, getProfileData, checkResetSecurity, getSessionUser, interceptPageLoadData, isAdmin,
+    addLogoutListener, getProfileData, checkResetSecurity, getSessionUser, interceptPageLoadData, isAdmin, isSuperAdmin,
     signinWithGoogle, isMfaDisabled, 
     ID_OK: 1, ID_FAILED_EXISTS: -4, ID_FAILED_OTP: -5, ID_OK_NOT_YET_APPROVED: -1, 
     ID_INTERNAL_ERROR: -2, ID_DB_ERROR: -3, ID_OK_NOT_YET_VERIFIED: 2, ID_FAILED_PASSWORD: -6, ID_FAILED_MISSING: -7,

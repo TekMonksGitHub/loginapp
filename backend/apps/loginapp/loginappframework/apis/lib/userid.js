@@ -17,6 +17,15 @@ const idDeletionListeners = [];
 
 exports.initDB = async _ => await db.init();
 
+/**
+ * Checks if there are any users in the system.
+ * @returns True if there are users, false otherwise.
+ */
+exports.checkAnyUsersAreRegistered = async _ => {
+	const rows = await db.getQuery("SELECT COUNT(*) AS count FROM users", []);
+	return Boolean(rows && rows[0] && rows[0].count);
+};
+
 exports.register = async (id, name, org, pwph, totpSecret, role, approved, verifyEmail=1, domain) => {
 	const existsID = await exports.existsID(id);
 	if (existsID.result) return({result:false, reason: exports.ID_EXISTS}); 
@@ -111,6 +120,16 @@ exports.getUsersForOrgOrSuborg = async orgOrSubOrg => {
 
 exports.getUsersForRootOrg = async org => {
 	const users = await db.getQuery("SELECT * FROM users WHERE org = ? COLLATE NOCASE", [org]);
+	if (users && users.length) return {result: true, users}; else return {result: false};
+}
+
+exports.getUsersForRootOrgExcludingRole = async (org, excludedRole) => {
+	const users = await db.getQuery("SELECT * FROM users WHERE org = ? COLLATE NOCASE AND LOWER(role) != LOWER(?)", [org, excludedRole]);
+	if (users && users.length) return {result: true, users}; else return {result: false};
+}
+
+exports.getAllUsers = async _ => {
+	const users = await db.getQuery("SELECT id, name, org, role, approved FROM users ORDER BY org COLLATE NOCASE, name COLLATE NOCASE", []);
 	if (users && users.length) return {result: true, users}; else return {result: false};
 }
 
