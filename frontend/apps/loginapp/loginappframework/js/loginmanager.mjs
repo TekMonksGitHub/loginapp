@@ -198,8 +198,10 @@ const interceptPageLoadData = _ => {
     router.addOnLoadPageData(LOGINAPP_CONSTANTS.REGISTER_HTML, routeToCallerOnSuccessfulLoginAndRegistration);
 }
 
-const isAdmin = _ => [LOGINAPP_CONSTANTS.ADMIN_ROLE, LOGINAPP_CONSTANTS.SUPERADMIN_ROLE]
-    .includes(session.get(LOGINAPP_CONSTANTS.CURRENT_USERROLE).toString().toLowerCase());  // superadmin has admin privileges as well
+const isAdmin = _ => {
+    const role = session.get(LOGINAPP_CONSTANTS.CURRENT_USERROLE).toString().toLowerCase();
+    return role == LOGINAPP_CONSTANTS.ADMIN_ROLE || role == LOGINAPP_CONSTANTS.SUPERADMIN_ROLE;  // superadmin has admin privileges as well
+}
 const isSuperAdmin = _ => session.get(LOGINAPP_CONSTANTS.CURRENT_USERROLE).toString().toLowerCase() == LOGINAPP_CONSTANTS.SUPERADMIN_ROLE;
 
 const _stopAutoLogoutTimer = _ => { 
