@@ -2,8 +2,9 @@
  * Adds a domain to the whitelist.
  * (C) 2026 TekMonks. All rights reserved.
  */
+const fs = require("fs");
 const path = require("path");
-const memfs = require(`${CONSTANTS.LIBDIR}/memfs.js`);
+const fspromises = fs.promises;
 const ID_BLACK_WHITE_LISTS = require(`${LOGINAPP_CONSTANTS.CONF_DIR}/idblackwhitelists.json`);
 const ID_BLACK_WHITE_LISTS_CONFIG_PATH = path.resolve(`${LOGINAPP_CONSTANTS.CONF_DIR}/idblackwhitelists.json`);
 
@@ -20,7 +21,7 @@ exports.doService = async jsonReq => {
 			whitelist: [...new Set([...ID_BLACK_WHITE_LISTS.whitelist, domain])].sort()
 		};
 
-		await memfs.writeFile(ID_BLACK_WHITE_LISTS_CONFIG_PATH, `${JSON.stringify(updatedConfig, null, 4)}\n`);
+		await fspromises.writeFile(ID_BLACK_WHITE_LISTS_CONFIG_PATH, JSON.stringify(updatedConfig, null, 4), "utf8");
 		Object.assign(ID_BLACK_WHITE_LISTS, updatedConfig);  // update in-memory config
 		return {...CONSTANTS.TRUE_RESULT, domain};
 	} catch (err) {
