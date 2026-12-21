@@ -89,6 +89,10 @@ span#header > button:hover {
     transition: all 0.3s ease;
 }
 
+span#header > button#add-domain {
+    background-color: rgb(25, 118, 210);
+}
+
 div#userlist {
     display: grid;
     grid-template-columns: repeat(auto-fill, 8.2em);
@@ -123,8 +127,10 @@ div.user > img {
 }
 </style>
 {{{CONF.MOBILE_MEDIA_QUERY_START}}}
-    span#header > input {margin-right: 0em; max-width: calc(100% - 9em);}
-    span#header > button {min-width: 7em;}
+    span#header {height: auto; flex-wrap: wrap;}
+    span#header > input {width: 100%; max-width: none; margin: 0 0 .75em;}
+    span#header > button {flex: 1; min-width: 7em; margin-left: 0;}
+    span#header > button#add-domain {margin-right: .75em;}
 {{{CONF.MOBILE_MEDIA_QUERY_END}}}
 
 
@@ -134,6 +140,7 @@ div.user > img {
     <span id="header">
         <img src="{{COMPONENT_PATH}}/img/search.svg">
         <input id="searchbox" type="text" placeholder="{{i18n.Search}}" onkeyup='monkshu_env.components["user-manager"].searchModified(this)'>
+        {{#superadmin}}<button id="add-domain" title="{{i18n.AddDomainToWhitelist}}" onclick='monkshu_env.components["user-manager"].addDomainToWhitelist(this)'>{{i18n.AddDomainToWhitelist}}</button>{{/superadmin}}
         <button id="add" title="Add user" onclick='monkshu_env.components["user-manager"].addUser(this)'>{{i18n.AddUser}}</button>
     </span>
     <div id="userlist">

@@ -38,6 +38,8 @@ exports.doService = async (jsonReq, _, headers) => {
 	}
 
 	if ( (jsonReq.approved==undefined) || (!login.isAdmin(headers)) ) jsonReq.approved = idEntry.approved;	// only admin can approve
+	if (jsonReq.role == LOGINAPP_CONSTANTS.ROLES.SUPERADMIN)  // only one superadmin is allowed, and that is the first user in the system
+		return {...CONSTANTS.FALSE_RESULT, reason: register.REASONS.SECURITY_ERROR};
 
 	const successfulListeners = [], rollback = async _ => {	
 		for (const idChangeListener of successfulListeners) await idChangeListener(jsonReq.new_id, jsonReq.old_id, idEntry.org);}

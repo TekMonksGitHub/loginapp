@@ -7,13 +7,14 @@ import {util} from "/framework/js/util.mjs";
 import {i18n} from "/framework/js/i18n.mjs";
 import {router} from "/framework/js/router.mjs";
 import {session} from "/framework/js/session.mjs";
+import {loginmanager} from "../../js/loginmanager.mjs";
 import {apimanager as apiman} from "/framework/js/apimanager.mjs";
 import {monkshu_component} from "/framework/js/monkshu_component.mjs";
 
 const CONTEXT_MENU_ID = "usermanagerContextMenu", API_GETORGUSERS = "getorgusers", API_DELETEUSER = "deleteuser",
 	API_APPROVEUSER = "approveuser", API_EDITUSER = "updateuserbyadmin", API_RESETUSER = "resetuser", 
 	API_ADDUSER = "adduserbyadmin", COMPONENT_PATH = util.getModulePath(import.meta), API_GETORG = "getorg",
-	API_UPDATE_ORG = "addorupdateorg", API_ORGKEYS = "orgkeys";
+	API_UPDATE_ORG = "addorupdateorg", API_ORGKEYS = "orgkeys", API_ADD_DOMAIN_TO_WHITELIST = "adddomaintowhitelist";
 
 let conf, mustache_instance;
 
@@ -116,6 +117,24 @@ async function editUser(name, old_id, role, approved, element) {
 			user_manager.reload(user_manager.getHostElementID(element));
 		}
 	});
+}
+
+async function addDomainToWhitelist(element) {
+	const backendURL = user_manager.getHostElement(element).getAttribute("backendurl");
+	monkshu_env.components['dialog-box'].showDialog(`${COMPONENT_PATH}/dialogs/adddomaintowhitelist.html`, true, true,
+		{ CONF:conf, COMPONENT_PATH }, "dialog", ["domain"], async ret => {
+			const domain = ret.domain.trim().toLowerCase();
+			const result = await _callBackendAPIShowingSpinner(`${backendURL}/${API_ADD_DOMAIN_TO_WHITELIST}`, {domain}, "POST");
+			if(result && result.result) {
+				monkshu_env.components['dialog-box'].hideDialog("dialog");
+				await _showMessage(await i18n.get("DomainAdded"));
+			} else {
+				const err = await i18n.get("DomainAddError");
+				monkshu_env.components['dialog-box'].error("dialog", err);
+				LOG.error(err); return;
+			}
+		}
+	);
 }
 
 async function editOrg(org, element) {
@@ -243,7 +262,7 @@ async function _approveUser(name, id, element) {
 
 function _createData(host, users) {
 	const data = {COMPONENT_PATH, CONTEXT_MENU_ID, org: session.get(conf.userorg_session_variable).toString(), 
-		orgdomain: session.get(conf.userdomain_session_variable).toString()};
+		orgdomain: session.get(conf.userdomain_session_variable).toString(), superadmin: loginmanager.isSuperAdmin()};
 
 	if (host.getAttribute("styleBody")) data.styleBody = `<style>${host.getAttribute("styleBody")}</style>`;
 	if (users) data.users = users;
@@ -273,5 +292,5 @@ const _execOnConfirm = (message, cb) => {
 }
 
 export const user_manager = {trueWebComponentMode: true, elementConnected, userMenuClicked, orgMenuClicked, addUser, 
-	editUser, editOrg, searchModified, elementRendered, editAPIKeys, newAPIKey}
+	editUser, editOrg, addDomainToWhitelist, searchModified, elementRendered, editAPIKeys, newAPIKey}
 monkshu_component.register("user-manager", `${COMPONENT_PATH}/user-manager.html`, user_manager);
