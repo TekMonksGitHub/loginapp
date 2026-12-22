@@ -51,7 +51,7 @@ exports.doService = async (jsonReq, _servObject, headers, _url, _apiconf) => {
     const jwtTokenManager = APIREGISTRY.getExtension("jwtTokenManager"), tokenExpiryDelay = 
 		jsonReq.transfer_token_timeout||LOGINAPP_CONSTANTS.CONF.transfer_token_timeout||DEFAULT_TRANSFER_TOKEN_TIMEOUT;
 	const token = jwtTokenManager.createSignedJWTToken({id: userdetails.id, name: userdetails.name, org: userdetails.org,
-        suborg: userdetails.suborg, role: userdetails.role, approved: userdetails.approved == 1, 
+        suborg: userdetails.suborg, role: userdetails.role == LOGINAPP_CONSTANTS.ROLES.SUPERADMIN ? LOGINAPP_CONSTANTS.ROLES.ADMIN : userdetails.role, approved: userdetails.approved == 1, 
 		verified: userdetails.verified == 1, onetimekey: jsonReq.onetimekey, appname: jsonReq.appname, 
 		expiryInterval: tokenExpiryDelay, iss: LOGINAPP_CONSTANTS.CONF.jwt_iss||DEFAULT_ISS});
     
